@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  >
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EasyCalc">
+  <meta name="theme-color" content="#f4efe8">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>EasyCalc</title>
+  <style>
+    :root {
+      --bg: linear-gradient(180deg, #f5eee4 0%, #edf4fb 100%);
+      --panel: rgba(255, 255, 255, 0.88);
+      --panel-strong: rgba(255, 255, 255, 0.96);
+      --border: rgba(25, 39, 62, 0.1);
+      --text: #162033;
+      --muted: #6c798f;
+      --number: #f7f9fc;
+      --number-pressed: #e9eef6;
+      --operator: #e6f2eb;
+      --operator-pressed: #d3e7d9;
+      --utility: #faeee6;
+      --utility-pressed: #f3ddd1;
+      --equal: #1f6f8b;
+      --equal-pressed: #18576b;
+      --shadow: 0 18px 48px rgba(22, 32, 51, 0.14);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "SF Pro Display", "PingFang SC", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top center, rgba(255, 255, 255, 0.65), transparent 28%),
+        var(--bg);
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    .history-btn,
+    .action-btn {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app {
+      width: min(960px, 100%);
+      margin: 0 auto;
+      padding:
+        max(16px, var(--safe-top))
+        16px
+        max(24px, calc(var(--safe-bottom) + 14px));
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+
+    .calculator {
+      padding: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .pill {
+      flex-shrink: 0;
+      border-radius: 999px;
+      background: #dceef5;
+      color: #175970;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+
+    .screen {
+      background: var(--panel-strong);
+      border: 1px solid rgba(31, 111, 139, 0.08);
+      border-radius: 24px;
+      padding: 16px;
+    }
+
+    .expression {
+      min-height: 24px;
+      color: var(--muted);
+      text-align: right;
+      word-break: break-all;
+      font-size: 0.98rem;
+    }
+
+    .result {
+      margin-top: 10px;
+      text-align: right;
+      font-size: clamp(2rem, 9vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1.05;
+      word-break: break-all;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      border: 0;
+      border-radius: 14px;
+      background: var(--panel-strong);
+      color: var(--muted);
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .key {
+      border: 0;
+      border-radius: 20px;
+      min-height: 60px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--number);
+      transition: transform 0.05s ease, background 0.1s ease;
+      will-change: transform;
+    }
+
+    .key:active,
+    .action-btn:active,
+    .history-btn:active {
+      transform: scale(0.98);
+    }
+
+    .key.number:active {
+      background: var(--number-pressed);
+    }
+
+    .key.operator {
+      background: var(--operator);
+    }
+
+    .key.operator:active {
+      background: var(--operator-pressed);
+    }
+
+    .key.utility {
+      background: var(--utility);
+    }
+
+    .key.utility:active {
+      background: var(--utility-pressed);
+    }
+
+    .key.equal {
+      background: var(--equal);
+      color: #fff;
+      grid-column: 1 / -1;
+      min-height: 58px;
+    }
+
+    .key.equal:active {
+      background: var(--equal-pressed);
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .history,
+    .converters {
+      padding: 18px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .section-title p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-empty {
+      display: grid;
+      place-items: center;
+      min-height: 140px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed rgba(25, 39, 62, 0.12);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.42);
+      padding: 16px;
+      line-height: 1.6;
+    }
+
+    .history-item {
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(31, 111, 139, 0.08);
+      padding: 14px;
+    }
+
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 8px;
+    }
+
+    .history-expression {
+      word-break: break-all;
+      font-size: 0.96rem;
+    }
+
+    .history-result {
+      margin-top: 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .history-btn {
+      border: 0;
+      border-radius: 999px;
+      background: #e8f2fa;
+      color: #215a79;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+
+    .converter-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .converter-card {
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(31, 111, 139, 0.08);
+      padding: 14px;
+    }
+
+    .converter-card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .converter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .converter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .converter-field label {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .converter-field input {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 14px;
+      border: 1px solid rgba(25, 39, 62, 0.12);
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--text);
+      font-size: 1rem;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .converter-field input:focus {
+      outline: none;
+      border-color: rgba(31, 111, 139, 0.4);
+      box-shadow: 0 0 0 4px rgba(31, 111, 139, 0.08);
+    }
+
+    .converter-result {
+      margin-top: 12px;
+      border-radius: 16px;
+      background: #f5fafc;
+      padding: 12px 14px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .converter-result strong {
+      display: block;
+      color: var(--text);
+      font-size: 1.08rem;
+      margin-top: 4px;
+    }
+
+    .install-note {
+      padding: 14px 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    @media (min-width: 860px) {
+      .app {
+        grid-template-columns: minmax(340px, 440px) minmax(300px, 1fr);
+      }
+
+      .converters {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .calculator,
+      .history,
+      .converters {
+        padding: 14px;
+      }
+
+      .topbar,
+      .section-title {
+        flex-direction: column;
+      }
+
+      .keys {
+        gap: 8px;
+      }
+
+      .key {
+        min-height: 56px;
+        border-radius: 18px;
+      }
+
+      .converter-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel calculator" aria-label="普通计算器">
+      <div class="topbar">
+        <div class="brand">
+          <h1>EasyCalc</h1>
+          <p>为 iPhone 优化的普通计算器，支持括号、输入历史和单位互转。</p>
+        </div>
+        <div class="pill" id="historyCount">0 条历史</div>
+      </div>
+
+      <div class="screen" aria-live="polite">
+        <div class="expression" id="expression">0</div>
+        <div class="result" id="result">0</div>
+      </div>
+
+      <div class="actions">
+        <button class="action-btn" id="copyResultBtn" type="button">复制结果</button>
+        <button class="action-btn" id="clearHistoryBtn" type="button">清空历史</button>
+      </div>
+
+      <div class="keys" id="keys">
+        <button class="key utility" data-action="clear" type="button">AC</button>
+        <button class="key utility" data-action="backspace" type="button">⌫</button>
+        <button class="key operator" data-value="(" type="button">(</button>
+        <button class="key operator" data-value=")" type="button">)</button>
+        <button class="key operator" data-value="/" type="button">÷</button>
+
+        <button class="key number" data-value="7" type="button">7</button>
+        <button class="key number" data-value="8" type="button">8</button>
+        <button class="key number" data-value="9" type="button">9</button>
+        <button class="key operator" data-value="%" type="button">%</button>
+        <button class="key operator" data-value="*" type="button">×</button>
+
+        <button class="key number" data-value="4" type="button">4</button>
+        <button class="key number" data-value="5" type="button">5</button>
+        <button class="key number" data-value="6" type="button">6</button>
+        <button class="key operator" data-value="-" type="button">-</button>
+        <button class="key operator" data-value="+" type="button">+</button>
+
+        <button class="key number" data-value="1" type="button">1</button>
+        <button class="key number" data-value="2" type="button">2</button>
+        <button class="key number" data-value="3" type="button">3</button>
+        <button class="key number span-2" data-value="0" type="button">0</button>
+
+        <button class="key number" data-value="." type="button">.</button>
+        <button class="key equal" data-action="calculate" type="button">=</button>
+      </div>
+    </section>
+
+    <aside class="panel history" aria-label="输入历史">
+      <div class="section-title">
+        <div>
+          <h2>输入历史</h2>
+          <p>每次按下等号都会记录公式和结果，点一下就能继续算。</p>
+        </div>
+      </div>
+      <div class="history-list" id="historyList"></div>
+      <div class="history-empty" id="historyEmpty">
+        还没有历史记录。<br>
+        完成一次计算后，这里会自动保存。
+      </div>
+    </aside>
+
+    <section class="panel converters" aria-label="单位互转">
+      <div class="section-title">
+        <div>
+          <h2>单位互转</h2>
+          <p>两边都可以输入，系统会自动帮你互相换算。</p>
+        </div>
+      </div>
+
+      <div class="converter-grid">
+        <article class="converter-card">
+          <h3>米和英尺</h3>
+          <div class="converter-row">
+            <div class="converter-field">
+              <label for="meterInput">米 m</label>
+              <input id="meterInput" type="number" inputmode="decimal" step="any" placeholder="例如 1.75">
+            </div>
+            <div class="converter-field">
+              <label for="feetInput">英尺 ft</label>
+              <input id="feetInput" type="number" inputmode="decimal" step="any" placeholder="例如 5.741">
+            </div>
+          </div>
+          <div class="converter-result" id="meterResult">
+            长度换算
+            <strong>0 m = 0 ft</strong>
+          </div>
+        </article>
+
+        <article class="converter-card">
+          <h3>平方米和平方英尺</h3>
+          <div class="converter-row">
+            <div class="converter-field">
+              <label for="squareMeterInput">平方米 m²</label>
+              <input id="squareMeterInput" type="number" inputmode="decimal" step="any" placeholder="例如 80">
+            </div>
+            <div class="converter-field">
+              <label for="squareFeetInput">平方英尺 sq ft</label>
+              <input id="squareFeetInput" type="number" inputmode="decimal" step="any" placeholder="例如 861.113">
+            </div>
+          </div>
+          <div class="converter-result" id="squareMeterResult">
+            面积换算
+            <strong>0 m² = 0 sq ft</strong>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel install-note" aria-label="主屏安装说明">
+      在 iPhone Safari 中打开这个页面后，点“分享”再点“添加到主屏幕”，之后就可以像 App 一样单独打开使用。
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "easycalc-history-v2";
+    const MAX_HISTORY = 50;
+    const FEET_PER_METER = 3.280839895;
+    const SQFT_PER_SQM = 10.763910417;
+
+    const expressionEl = document.getElementById("expression");
+    const resultEl = document.getElementById("result");
+    const historyListEl = document.getElementById("historyList");
+    const historyEmptyEl = document.getElementById("historyEmpty");
+    const historyCountEl = document.getElementById("historyCount");
+    const copyResultBtn = document.getElementById("copyResultBtn");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+    const keysEl = document.getElementById("keys");
+    const meterInput = document.getElementById("meterInput");
+    const feetInput = document.getElementById("feetInput");
+    const squareMeterInput = document.getElementById("squareMeterInput");
+    const squareFeetInput = document.getElementById("squareFeetInput");
+    const meterResultEl = document.getElementById("meterResult");
+    const squareMeterResultEl = document.getElementById("squareMeterResult");
+
+    let expression = "";
+    let lastActionWasEqual = false;
+    let history = loadHistory();
+    let lastTouchEnd = 0;
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+    }
+
+    function isOperator(char) {
+      return ["+", "-", "*", "/", "%"].includes(char);
+    }
+
+    function currentNumber() {
+      const parts = expression.split(/[+\-*/%()]/);
+      return parts[parts.length - 1] || "";
+    }
+
+    function appendValue(value) {
+      if (lastActionWasEqual && /[0-9.(]/.test(value)) {
+        expression = "";
+      }
+
+      if (value === "(") {
+        if (expression && /[0-9.)]/.test(expression.slice(-1))) {
+          expression += "*(";
+        } else {
+          expression += "(";
+        }
+        lastActionWasEqual = false;
+        updateDisplay();
+        return;
+      }
+
+      if (value === ")") {
+        const openCount = (expression.match(/\(/g) || []).length;
+        const closeCount = (expression.match(/\)/g) || []).length;
+        const lastChar = expression.slice(-1);
+        if (openCount > closeCount && expression && !isOperator(lastChar) && lastChar !== "(") {
+          expression += ")";
+          lastActionWasEqual = false;
+          updateDisplay();
+        }
+        return;
+      }
+
+      if (isOperator(value)) {
+        if (!expression) {
+          if (value === "-") {
+            expression = "-";
+          }
+          lastActionWasEqual = false;
+          updateDisplay();
+          return;
+        }
+
+        const lastChar = expression.slice(-1);
+        if (isOperator(lastChar)) {
+          expression = expression.slice(0, -1) + value;
+        } else {
+          expression += value;
+        }
+
+        lastActionWasEqual = false;
+        updateDisplay();
+        return;
+      }
+
+      if (value === ".") {
+        if (currentNumber().includes(".")) {
+          return;
+        }
+
+        if (!expression || isOperator(expression.slice(-1)) || expression.slice(-1) === "(") {
+          expression += "0";
+        }
+      }
+
+      expression += value;
+      lastActionWasEqual = false;
+      updateDisplay();
+    }
+
+    function clearAll() {
+      expression = "";
+      lastActionWasEqual = false;
+      updateDisplay();
+    }
+
+    function backspace() {
+      expression = expression.slice(0, -1);
+      lastActionWasEqual = false;
+      updateDisplay();
+    }
+
+    function formatNumber(value) {
+      return Number.parseFloat(Number(value).toFixed(12)).toString();
+    }
+
+    function evaluateExpression(input) {
+      if (!input) {
+        return { success: false, value: "0" };
+      }
+
+      if (!/^[0-9+\-*/%.()\s]+$/.test(input)) {
+        return { success: false, value: "表达式错误" };
+      }
+
+      try {
+        const value = Function(`"use strict"; return (${input})`)();
+        if (typeof value !== "number" || !Number.isFinite(value)) {
+          return { success: false, value: "无法计算" };
+        }
+        return { success: true, value: formatNumber(value) };
+      } catch {
+        return { success: false, value: "表达式错误" };
+      }
+    }
+
+    function updateDisplay() {
+      expressionEl.textContent = expression || "0";
+      if (!expression) {
+        resultEl.textContent = "0";
+        return;
+      }
+
+      const evaluated = evaluateExpression(expression);
+      resultEl.textContent = evaluated.success ? evaluated.value : "0";
+    }
+
+    function addHistoryItem(expressionText, resultText) {
+      history.unshift({
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        expression: expressionText,
+        result: resultText,
+        time: new Date().toLocaleString("zh-CN", { hour12: false })
+      });
+      history = history.slice(0, MAX_HISTORY);
+      saveHistory();
+      renderHistory();
+    }
+
+    function calculate() {
+      if (!expression) {
+        return;
+      }
+
+      const evaluated = evaluateExpression(expression);
+      if (!evaluated.success) {
+        resultEl.textContent = evaluated.value;
+        return;
+      }
+
+      addHistoryItem(expression, evaluated.value);
+      expression = evaluated.value;
+      lastActionWasEqual = true;
+      updateDisplay();
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function escapeAttribute(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = "";
+      historyCountEl.textContent = `${history.length} 条历史`;
+      historyEmptyEl.style.display = history.length ? "none" : "grid";
+
+      history.forEach((item, index) => {
+        const card = document.createElement("article");
+        card.className = "history-item";
+        card.innerHTML = `
+          <div class="history-meta">
+            <span>${escapeHtml(item.time)}</span>
+            <span>#${history.length - index}</span>
+          </div>
+          <div class="history-expression">${escapeHtml(item.expression)}</div>
+          <div class="history-result">= ${escapeHtml(item.result)}</div>
+          <div class="history-actions">
+            <button class="history-btn" type="button" data-expression="${escapeAttribute(item.expression)}">继续计算</button>
+            <button class="history-btn" type="button" data-result="${escapeAttribute(item.result)}">复制结果</button>
+          </div>
+        `;
+        historyListEl.appendChild(card);
+      });
+    }
+
+    async function copyText(text, feedbackTarget = copyResultBtn) {
+      const originalText = feedbackTarget.textContent;
+      try {
+        await navigator.clipboard.writeText(String(text));
+        feedbackTarget.textContent = "已复制";
+      } catch {
+        feedbackTarget.textContent = "复制失败";
+      }
+
+      window.setTimeout(() => {
+        feedbackTarget.textContent = originalText;
+      }, 1000);
+    }
+
+    function formatConvertedNumber(value) {
+      return Number.parseFloat(value.toFixed(6)).toString();
+    }
+
+    function clearLengthResult() {
+      meterResultEl.innerHTML = "长度换算<strong>0 m = 0 ft</strong>";
+    }
+
+    function clearAreaResult() {
+      squareMeterResultEl.innerHTML = "面积换算<strong>0 m² = 0 sq ft</strong>";
+    }
+
+    function updateLengthFromMeters() {
+      const meters = Number.parseFloat(meterInput.value);
+      if (!Number.isFinite(meters)) {
+        feetInput.value = "";
+        clearLengthResult();
+        return;
+      }
+
+      const feet = meters * FEET_PER_METER;
+      feetInput.value = formatConvertedNumber(feet);
+      meterResultEl.innerHTML = `长度换算<strong>${formatConvertedNumber(meters)} m = ${formatConvertedNumber(feet)} ft</strong>`;
+    }
+
+    function updateLengthFromFeet() {
+      const feet = Number.parseFloat(feetInput.value);
+      if (!Number.isFinite(feet)) {
+        meterInput.value = "";
+        clearLengthResult();
+        return;
+      }
+
+      const meters = feet / FEET_PER_METER;
+      meterInput.value = formatConvertedNumber(meters);
+      meterResultEl.innerHTML = `长度换算<strong>${formatConvertedNumber(meters)} m = ${formatConvertedNumber(feet)} ft</strong>`;
+    }
+
+    function updateAreaFromSquareMeters() {
+      const squareMeters = Number.parseFloat(squareMeterInput.value);
+      if (!Number.isFinite(squareMeters)) {
+        squareFeetInput.value = "";
+        clearAreaResult();
+        return;
+      }
+
+      const squareFeet = squareMeters * SQFT_PER_SQM;
+      squareFeetInput.value = formatConvertedNumber(squareFeet);
+      squareMeterResultEl.innerHTML = `面积换算<strong>${formatConvertedNumber(squareMeters)} m² = ${formatConvertedNumber(squareFeet)} sq ft</strong>`;
+    }
+
+    function updateAreaFromSquareFeet() {
+      const squareFeet = Number.parseFloat(squareFeetInput.value);
+      if (!Number.isFinite(squareFeet)) {
+        squareMeterInput.value = "";
+        clearAreaResult();
+        return;
+      }
+
+      const squareMeters = squareFeet / SQFT_PER_SQM;
+      squareMeterInput.value = formatConvertedNumber(squareMeters);
+      squareMeterResultEl.innerHTML = `面积换算<strong>${formatConvertedNumber(squareMeters)} m² = ${formatConvertedNumber(squareFeet)} sq ft</strong>`;
+    }
+
+    function preventDoubleTapZoom() {
+      document.addEventListener(
+        "touchend",
+        (event) => {
+          const now = Date.now();
+          if (now - lastTouchEnd <= 300) {
+            event.preventDefault();
+          }
+          lastTouchEnd = now;
+        },
+        { passive: false }
+      );
+    }
+
+    function registerServiceWorker() {
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
+    keysEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) {
+        return;
+      }
+
+      const action = button.dataset.action;
+      const value = button.dataset.value;
+
+      if (value) {
+        appendValue(value);
+        return;
+      }
+
+      if (action === "clear") {
+        clearAll();
+      } else if (action === "backspace") {
+        backspace();
+      } else if (action === "calculate") {
+        calculate();
+      }
+    });
+
+    historyListEl.addEventListener("click", async (event) => {
+      const expressionButton = event.target.closest("[data-expression]");
+      const resultButton = event.target.closest("[data-result]");
+
+      if (expressionButton) {
+        expression = expressionButton.dataset.expression;
+        lastActionWasEqual = false;
+        updateDisplay();
+      }
+
+      if (resultButton) {
+        await copyText(resultButton.dataset.result, resultButton);
+      }
+    });
+
+    copyResultBtn.addEventListener("click", async () => {
+      await copyText(resultEl.textContent, copyResultBtn);
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      history = [];
+      saveHistory();
+      renderHistory();
+    });
+
+    meterInput.addEventListener("input", updateLengthFromMeters);
+    feetInput.addEventListener("input", updateLengthFromFeet);
+    squareMeterInput.addEventListener("input", updateAreaFromSquareMeters);
+    squareFeetInput.addEventListener("input", updateAreaFromSquareFeet);
+
+    document.addEventListener("keydown", (event) => {
+      if ("0123456789+-*/%.()".includes(event.key)) {
+        appendValue(event.key);
+        return;
+      }
+
+      if (event.key === "Enter" || event.key === "=") {
+        event.preventDefault();
+        calculate();
+        return;
+      }
+
+      if (event.key === "Backspace") {
+        backspace();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        clearAll();
+      }
+    });
+
+    renderHistory();
+    updateDisplay();
+    clearLengthResult();
+    clearAreaResult();
+    preventDoubleTapZoom();
+    registerServiceWorker();
+  </script>
+</body>
+</html>

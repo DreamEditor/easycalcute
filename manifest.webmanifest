@@ -1,0 +1,17 @@
+{
+  "name": "EasyCalc",
+  "short_name": "EasyCalc",
+  "description": "Calculator for iPhone home screen with history and unit conversion.",
+  "start_url": "./easycalcute.html",
+  "display": "standalone",
+  "background_color": "#f4efe8",
+  "theme_color": "#f4efe8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
